@@ -20,7 +20,6 @@ import {
   Undo2,
   Undo,
   CloudOff,
-  UserRound,
   Info,
   ChevronDown,
   ChevronUp,
@@ -28,7 +27,9 @@ import {
 } from "lucide-react";
 import { Button } from "./ui/Button";
 import { Card, CardContent } from "./ui/Card";
-import { Select } from "./ui/Select";
+import { AvatarIntegrante } from "./AvatarIntegrante";
+import { SeletorIntegrante } from "./SeletorIntegrante";
+import { nomeParaExibir } from "@/lib/nomeIntegrante";
 import { Input } from "./ui/Input";
 import {
   ConfiguracaoEscala,
@@ -64,29 +65,6 @@ import {
   ErroEscalaRemota,
 } from "@/lib/escalasRemoto";
 import { useAuth } from "@/lib/useAuth";
-
-/** Iniciais do nome, para o avatar placeholder (o projeto não tem foto cadastrada). */
-function iniciaisDoNome(nome: string): string {
-  const partes = nome.trim().split(/\s+/).filter(Boolean);
-  if (partes.length === 0) return "?";
-  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
-  return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
-}
-
-function AvatarPlaceholder({ nome, vazio }: { nome: string; vazio?: boolean }) {
-  if (vazio) {
-    return (
-      <span className="h-7 w-7 rounded-full bg-[hsl(var(--border))]/60 flex items-center justify-center shrink-0">
-        <UserRound className="h-3.5 w-3.5 text-[hsl(var(--muted))]" />
-      </span>
-    );
-  }
-  return (
-    <span className="h-7 w-7 rounded-full bg-[hsl(var(--primary))]/15 text-[hsl(var(--primary))] flex items-center justify-center text-[10px] font-semibold shrink-0">
-      {iniciaisDoNome(nome)}
-    </span>
-  );
-}
 
 /** Cor suave por grupo de função (vocal x instrumento), sem depender de nenhum campo novo no cadastro. */
 function corDaFuncao(nomeInstrumento: string): string {
@@ -1106,9 +1084,12 @@ export function ScheduleView({
                     {item.escalacao.solo ? (
                       <p className="text-sm">
                         🎤🎸{" "}
-                        {integrantesEfetivos.find(
-                          (i) => i.id === item.escalacao.atribuicoes["violao"]?.[0]
-                        )?.nome ?? "-"}{" "}
+                        {(() => {
+                          const p = integrantesEfetivos.find(
+                            (i) => i.id === item.escalacao.atribuicoes["violao"]?.[0]
+                          );
+                          return p ? nomeParaExibir(p) : "-";
+                        })()}{" "}
                         (voz e violão, sozinho)
                       </p>
                     ) : (
@@ -1117,7 +1098,10 @@ export function ScheduleView({
                           (item.escalacao.atribuicoes[inst.id] ?? []).map((id) => (
                             <p key={`${inst.id}-${id}`}>
                               {inst.emoji}{" "}
-                              {integrantesEfetivos.find((i) => i.id === id)?.nome}
+                              {(() => {
+                                const p = integrantesEfetivos.find((i) => i.id === id);
+                                return p ? nomeParaExibir(p) : "";
+                              })()}
                             </p>
                           ))
                         )}
@@ -1275,7 +1259,7 @@ export function ScheduleView({
                                       disabled={bloqueado}
                                       className="w-full flex items-center gap-2 rounded-xl border border-dashed border-[hsl(var(--border))] px-2.5 py-1.5 text-left hover:bg-[hsl(var(--border))]/30 disabled:opacity-50 disabled:pointer-events-none"
                                     >
-                                      <AvatarPlaceholder nome="" vazio />
+                                      <AvatarIntegrante nome="" vazio />
                                       <span className="text-xs text-[hsl(var(--muted))]">
                                         Sem voluntário
                                       </span>
@@ -1287,31 +1271,16 @@ export function ScheduleView({
                                     );
                                     return (
                                       <div key={idx} className="flex items-center gap-1.5">
-                                        <AvatarPlaceholder
-                                          nome={pessoa?.nome ?? ""}
-                                          vazio={!valor}
+                                        <SeletorIntegrante
+                                          valor={valor}
+                                          pessoaAtual={pessoa}
+                                          titulo={`${inst.emoji} ${inst.nome}`}
+                                          desabilitado={bloqueado}
+                                          opcoes={candidatosPorFuncao(inst.id).filter(
+                                            (p) => p.id === valor || !usadosNoInstrumento.has(p.id)
+                                          )}
+                                          onChange={(id) => setSlot(item.id, inst.id, idx, id)}
                                         />
-                                        <Select
-                                          value={valor}
-                                          disabled={bloqueado}
-                                          onChange={(e) =>
-                                            setSlot(item.id, inst.id, idx, e.target.value)
-                                          }
-                                          className="text-xs py-1.5 pr-7"
-                                        >
-                                          <option value="">— ninguém —</option>
-                                          {candidatosPorFuncao(inst.id)
-                                            .filter(
-                                              (p) =>
-                                                p.id === valor ||
-                                                !usadosNoInstrumento.has(p.id)
-                                            )
-                                            .map((p) => (
-                                              <option key={p.id} value={p.id}>
-                                                {p.nome}
-                                              </option>
-                                            ))}
-                                        </Select>
                                         {!bloqueado && (
                                           <button
                                             onClick={() => removeSlot(item.id, inst.id, idx)}
@@ -1414,7 +1383,12 @@ export function ScheduleView({
               <p className="font-medium mb-1">Participações</p>
               {estatisticas.map((e) => (
                 <div key={e.id} className="flex items-center gap-3">
-                  <span className="text-sm w-28 truncate">{e.nome}</span>
+                  <span className="text-sm w-28 truncate">
+                    {(() => {
+                      const p = integrantesEfetivos.find((i) => i.id === e.id);
+                      return p ? nomeParaExibir(p) : e.nome;
+                    })()}
+                  </span>
                   <div className="flex-1 h-2 rounded-full bg-[hsl(var(--border))]/50 overflow-hidden">
                     <div
                       className={`h-full rounded-full ${
