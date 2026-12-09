@@ -18,6 +18,8 @@ import {
   salvarCache,
   salvarCredenciais,
 } from "@/lib/acessoIntegrante";
+import { curtidaOuErro } from "@/lib/curtidasAviso";
+import { AvisoEquipe, curtirAvisoIntegrante } from "@/lib/extrasEscalaRemoto";
 import { cancelarLembretesSilencioso } from "@/lib/notificacoes";
 import { EscalaSalva } from "@/lib/types";
 import { useTema } from "@/lib/useTema";
@@ -92,6 +94,16 @@ export function EscalaIntegrante() {
     const ok = await carregar(nome, senha, false);
     if (ok) salvarCredenciais(nome.trim(), senha);
     setEnviando(false);
+  }
+
+  // Curtir/descurtir um aviso: o banco confere quem é a pessoa (nome + aniversário) e devolve o total.
+  async function curtirAviso(a: AvisoEquipe, curtir: boolean) {
+    const cred = lerCredenciais();
+    if (!cred) throw new Error("Entre de novo na escala para curtir.");
+    const { curtiu, curtidas } = curtidaOuErro(await curtirAvisoIntegrante(cred.nome, cred.senha, a.id, curtir));
+    setDados((d) =>
+      d ? { ...d, avisos: d.avisos.map((x) => (x.id === a.id ? { ...x, curtiu, curtidas } : x)) } : d
+    );
   }
 
   function sair() {
@@ -219,6 +231,7 @@ export function EscalaIntegrante() {
         ordemFuncoes={dados.ordemFuncoes}
         playlists={dados.playlists ?? []}
         avisos={dados.avisos ?? []}
+        onCurtirAviso={curtirAviso}
         acoesCabecalho={
           lerCredenciais() ? (
             <LembretesPush

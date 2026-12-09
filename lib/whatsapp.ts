@@ -1,5 +1,6 @@
 import { CultoExtra, DomingoEscala, Instrumento, Integrante } from "./types";
 import { unificarItens } from "./scheduleGenerator";
+import { nomeParaExibir } from "./nomeIntegrante";
 
 const MESES = [
   "Janeiro",
@@ -16,8 +17,10 @@ const MESES = [
   "Dezembro",
 ];
 
+/** Nome que vai no texto: o Nome de Exibição (ou o nome completo, se ele não estiver preenchido). */
 function nomeDe(id: string, integrantes: Integrante[]): string {
-  return integrantes.find((i) => i.id === id)?.nome ?? "?";
+  const p = integrantes.find((i) => i.id === id);
+  return p ? nomeParaExibir(p) : "?";
 }
 
 const DIAS_SEMANA = [

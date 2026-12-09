@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { AvisosEquipe } from "@/components/AvisosEquipe";
+import { AvisosEquipe, CurtidorAviso } from "@/components/AvisosEquipe";
 import { EfeitoAniversario } from "@/components/EfeitoAniversario";
 import { PlaylistCultoControle } from "@/components/PlaylistCultoControle";
 import { AvisoEquipe, chaveDoCulto, PlaylistCulto } from "@/lib/extrasEscalaRemoto";
@@ -27,6 +27,10 @@ interface Props {
   avisos?: AvisoEquipe[];
   /** Controles pequenos ao lado do título "Escala" (ex.: o sino dos lembretes). */
   acoesCabecalho?: React.ReactNode;
+  /** Curtir/descurtir um aviso. Sem isso, os avisos não mostram o botão de curtir. */
+  onCurtirAviso?: (aviso: AvisoEquipe, curtir: boolean) => Promise<void>;
+  /** Só Líder e Montador: quem curtiu cada aviso (chave = id do aviso). */
+  curtidoresAvisos?: Record<string, CurtidorAviso[]>;
   /** Só para Líder e Montador: permite editar playlists e avisos. Sem isso, é só leitura. */
   edicaoExtras?: {
     salvarPlaylist: (data: string, culto: string, url: string) => Promise<void>;
@@ -103,6 +107,8 @@ export function EscalaPrincipal({
   avisos = [],
   edicaoExtras,
   acoesCabecalho,
+  onCurtirAviso,
+  curtidoresAvisos,
 }: Props) {
   const ordemLocal = useOrdemFuncoes(logado);
   const ordemFuncoes = ordemExterna !== undefined ? ordemExterna : ordemLocal;
@@ -275,6 +281,8 @@ export function EscalaPrincipal({
   const blocoAvisos = (
     <AvisosEquipe
       avisos={avisos}
+      onCurtir={onCurtirAviso}
+      curtidores={curtidoresAvisos}
       edicao={edicaoExtras ? { salvar: edicaoExtras.salvarAviso, excluir: edicaoExtras.excluirAviso } : undefined}
     />
   );

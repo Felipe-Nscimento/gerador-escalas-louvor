@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
+import { Megaphone, Pencil, Plus, ThumbsUp, Trash2 } from "lucide-react";
+import { AvatarIntegrante } from "@/components/AvatarIntegrante";
 import { Input } from "@/components/ui/Input";
 import { gerarUuid } from "@/lib/formularios";
 import {
@@ -12,8 +13,19 @@ import {
   TIPOS_AVISO,
 } from "@/lib/extrasEscalaRemoto";
 
+/** Quem curtiu um aviso (só Líder e Montador veem). */
+export interface CurtidorAviso {
+  nome: string;
+  foto?: string;
+  quando: string;
+}
+
 interface Props {
   avisos: AvisoEquipe[];
+  /** Curtir ou descurtir um aviso (integrantes, Montador e Líder). Deve lançar erro com texto amigável se falhar. */
+  onCurtir?: (aviso: AvisoEquipe, curtir: boolean) => Promise<void>;
+  /** Só Líder e Montador: quem curtiu cada aviso (chave = id do aviso). */
+  curtidores?: Record<string, CurtidorAviso[]>;
   /** Só passa para Líder e Montador: permite criar, editar e excluir avisos. */
   edicao?: {
     salvar: (a: AvisoEquipe) => Promise<void>;
@@ -37,7 +49,7 @@ function emojiDoTipo(tipo: TipoAviso): string {
  * Cada aviso aparece durante o mês do evento e some depois da data. Líder e Montador também
  * veem os avisos de meses futuros (marcados como "agendado") para poderem editá-los.
  */
-export function AvisosEquipe({ avisos, edicao }: Props) {
+export function AvisosEquipe({ avisos, onCurtir, curtidores, edicao }: Props) {
   // a data é lida no navegador, depois de montar, para não divergir do HTML pré-renderizado
   const [hoje, setHoje] = useState<Date | null>(null);
   const [formAberto, setFormAberto] = useState(false);
@@ -49,6 +61,9 @@ export function AvisosEquipe({ avisos, edicao }: Props) {
   const [local, setLocal] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [curtindo, setCurtindo] = useState<string | null>(null);
+  const [erroCurtir, setErroCurtir] = useState<string | null>(null);
+  const [listasAbertas, setListasAbertas] = useState<string[]>([]);
 
   useEffect(() => {
     setHoje(new Date());
@@ -73,6 +88,23 @@ export function AvisosEquipe({ avisos, edicao }: Props) {
   if (!edicao && visiveis.length === 0) return null; // integrantes: sem aviso, não mostra nada
 
   const hojeKey = dataISO(hoje);
+
+  async function curtir(a: AvisoEquipe) {
+    if (!onCurtir || curtindo) return;
+    setCurtindo(a.id);
+    setErroCurtir(null);
+    try {
+      await onCurtir(a, !a.curtiu);
+    } catch (e) {
+      setErroCurtir((e as Error)?.message || "Não foi possível curtir agora. Tente de novo.");
+    } finally {
+      setCurtindo(null);
+    }
+  }
+
+  function alternarLista(id: string) {
+    setListasAbertas((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+  }
 
   function novo() {
     setIdEditando(null);
@@ -155,6 +187,49 @@ export function AvisosEquipe({ avisos, edicao }: Props) {
             {a.horario ? ` às ${a.horario.slice(0, 5)}` : ""}
           </p>
           {a.local && <p className="text-sm text-[hsl(var(--muted))] break-words">📍 {a.local}</p>}
+          {onCurtir && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => curtir(a)}
+                disabled={curtindo === a.id}
+                aria-pressed={!!a.curtiu}
+                aria-label={a.curtiu ? `Remover curtida do aviso ${a.titulo}` : `Curtir o aviso ${a.titulo}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold transition-colors ${
+                  a.curtiu
+                    ? "border-transparent bg-[hsl(var(--accent))]/15 text-[hsl(var(--accent))]"
+                    : "border-[hsl(var(--border))] text-[hsl(var(--muted))] hover:bg-[hsl(var(--border))]/40"
+                } ${curtindo === a.id ? "opacity-60" : ""}`}
+              >
+                <ThumbsUp className={`h-4 w-4 ${a.curtiu ? "fill-current" : ""}`} />
+                {a.curtiu ? "Curtiu" : "Curtir"}
+                {(a.curtidas ?? 0) > 0 && <span>· {a.curtidas}</span>}
+              </button>
+              {curtidores && (curtidores[a.id]?.length ?? 0) > 0 && (
+                <button
+                  type="button"
+                  onClick={() => alternarLista(a.id)}
+                  aria-expanded={listasAbertas.includes(a.id)}
+                  className="text-sm font-medium text-[hsl(var(--primary))] underline"
+                >
+                  Quem curtiu
+                </button>
+              )}
+            </div>
+          )}
+          {curtidores && listasAbertas.includes(a.id) && (curtidores[a.id]?.length ?? 0) > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-2" aria-label={`Quem curtiu ${a.titulo}`}>
+              {curtidores[a.id].map((c, i) => (
+                <li
+                  key={`${c.nome}-${i}`}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--border))]/40 py-1 pl-1 pr-3 text-sm"
+                >
+                  <AvatarIntegrante nome={c.nome} foto={c.foto} />
+                  {c.nome}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         {edicao && (
           <div className="flex shrink-0">
@@ -283,6 +358,12 @@ export function AvisosEquipe({ avisos, edicao }: Props) {
             </button>
           </div>
         </div>
+      )}
+
+      {erroCurtir && (
+        <p role="alert" className="mt-2 text-sm text-red-500">
+          {erroCurtir}
+        </p>
       )}
 
       {visiveis.length === 0 && (

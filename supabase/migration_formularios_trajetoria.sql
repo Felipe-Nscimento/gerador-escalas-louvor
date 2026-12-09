@@ -133,7 +133,7 @@ begin
                   then nullif(btrim(regexp_replace(coalesce(p_celula_lider, ''), '\s+', ' ', 'g')), '')
                   else null end;
   if v_lider is not null and char_length(v_lider) > 100 then
-    return jsonb_build_object('ok', false, 'motivo', 'celula_invalida');
+    return jsonb_build_object('ok', false, 'motivo', 'celula_lider_invalido');
   end if;
 
   v_min := case when p_serve_ministerio is true

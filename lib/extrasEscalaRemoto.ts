@@ -17,6 +17,9 @@ export interface AvisoEquipe {
   data: string; // YYYY-MM-DD
   horario?: string | null;
   local?: string | null;
+  /** Total de curtidas e se a pessoa que está vendo já curtiu. */
+  curtidas?: number;
+  curtiu?: boolean;
 }
 
 export const TIPOS_AVISO: { id: TipoAviso; label: string; emoji: string }[] = [
@@ -126,4 +129,86 @@ export async function excluirAviso(id: string): Promise<void> {
   if (!supabase) throw new Error("Supabase não configurado.");
   const { error } = await supabase.from("avisos_equipe").delete().eq("id", id);
   if (error) throw error;
+}
+
+// ---------------------------------------------------------------- curtidas e visualizações
+
+/** Resposta de curtir/descurtir um aviso. */
+export type ResultadoCurtida = { ok: true; curtiu: boolean; curtidas: number } | { ok: false; motivo: string };
+
+function lerCurtida(data: unknown): ResultadoCurtida {
+  const r = data as { ok?: boolean; curtiu?: boolean; curtidas?: number; motivo?: string } | null;
+  if (r?.ok) return { ok: true, curtiu: !!r.curtiu, curtidas: Number(r.curtidas ?? 0) };
+  return { ok: false, motivo: r?.motivo ?? "erro" };
+}
+
+/** Integrante (página /escala): curte ou descurte um aviso, identificado por nome + data de aniversário. */
+export async function curtirAvisoIntegrante(
+  nome: string,
+  senha: string,
+  avisoId: string,
+  curtir: boolean
+): Promise<ResultadoCurtida> {
+  if (!supabase) return { ok: false, motivo: "nao_configurado" };
+  const { data, error } = await supabase.rpc("curtir_aviso", {
+    p_nome: nome,
+    p_senha: senha.replace(/\D/g, ""),
+    p_aviso_id: avisoId,
+    p_curtir: curtir,
+  });
+  if (error) return { ok: false, motivo: "sem_conexao" };
+  return lerCurtida(data);
+}
+
+/** Líder/Montador logado: curte ou descurte um aviso (o e-mail do login precisa estar em Integrantes). */
+export async function curtirAvisoEquipe(avisoId: string, curtir: boolean): Promise<ResultadoCurtida> {
+  if (!supabase) return { ok: false, motivo: "nao_configurado" };
+  const { data, error } = await supabase.rpc("curtir_aviso_equipe", { p_aviso_id: avisoId, p_curtir: curtir });
+  if (error) return { ok: false, motivo: "sem_conexao" };
+  return lerCurtida(data);
+}
+
+export interface CurtidaAviso {
+  aviso_id: string;
+  integrante_id: string;
+  criada_em: string;
+}
+
+/** Quem curtiu cada aviso. Só Líder e Montador conseguem ler (o banco confere). */
+export async function listarCurtidas(): Promise<CurtidaAviso[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("aviso_curtidas").select("aviso_id, integrante_id, criada_em");
+  if (error) throw error;
+  return (data ?? []) as CurtidaAviso[];
+}
+
+export interface VisualizacaoEscala {
+  integrante_id: string;
+  primeira_em: string;
+  ultima_em: string;
+  vezes: number;
+}
+
+/** Quem já abriu a escala e quando. Só Líder e Montador conseguem ler (o banco confere). */
+export async function listarVisualizacoes(): Promise<VisualizacaoEscala[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("escala_visualizacoes")
+    .select("integrante_id, primeira_em, ultima_em, vezes");
+  if (error) throw error;
+  return (data ?? []) as VisualizacaoEscala[];
+}
+
+/** Líder/Montador logado: registra que abriu a escala. */
+export async function registrarVisualizacaoEquipe(): Promise<void> {
+  if (!supabase) return;
+  await supabase.rpc("registrar_visualizacao_equipe");
+}
+
+/** Id do integrante ligado ao e-mail do Líder/Montador logado (null se não houver). */
+export async function meuIntegranteEquipe(): Promise<string | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc("meu_integrante_equipe");
+  if (error) return null;
+  return typeof data === "string" ? data : null;
 }

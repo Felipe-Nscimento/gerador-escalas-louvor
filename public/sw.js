@@ -59,3 +59,40 @@ self.addEventListener("fetch", (event) => {
       .catch(() => caches.match(request))
   );
 });
+
+// ---------------------------------------------------------------------------------------
+// Notificações (lembrete de escala). O envio vem do servidor (rota /api/lembretes).
+self.addEventListener("push", (event) => {
+  let dados = {};
+  try {
+    dados = event.data ? event.data.json() : {};
+  } catch (e) {
+    dados = { corpo: event.data ? event.data.text() : "" };
+  }
+  const titulo = dados.titulo || "Escala do Louvor";
+  event.waitUntil(
+    self.registration.showNotification(titulo, {
+      body: dados.corpo || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: dados.tag || "escala-semana",
+      data: { url: dados.url || "/escala" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/escala";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
+      for (const janela of janelas) {
+        if ("focus" in janela) {
+          if ("navigate" in janela) janela.navigate(url);
+          return janela.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    })
+  );
+});
