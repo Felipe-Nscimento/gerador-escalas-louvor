@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { AvisosEquipe, CurtidorAviso } from "@/components/AvisosEquipe";
 import { EfeitoAniversario } from "@/components/EfeitoAniversario";
@@ -10,7 +10,8 @@ import { AvisoEquipe, chaveDoCulto, PlaylistCulto } from "@/lib/extrasEscalaRemo
 import { FRASES_ANIVERSARIO } from "@/lib/frasesAniversario";
 import { EscalaRemota, payloadValido } from "@/lib/escalasRemoto";
 import { ordenarFuncoes } from "@/lib/ordemFuncoes";
-import { unificarItens } from "@/lib/scheduleGenerator";
+import { ItemEscalado, unificarItens } from "@/lib/scheduleGenerator";
+import { gerarTextoWhatsAppDia, linkCompartilharWhatsApp } from "@/lib/whatsapp";
 import { EscalaSalva, Instrumento, Integrante } from "@/lib/types";
 import { useOrdemFuncoes } from "@/lib/useOrdemFuncoes";
 
@@ -27,6 +28,8 @@ interface Props {
   avisos?: AvisoEquipe[];
   /** Controles pequenos ao lado do título "Escala" (ex.: o sino dos lembretes). */
   acoesCabecalho?: React.ReactNode;
+  /** Mostra, em cada card, o botão para enviar aquele culto pelo WhatsApp (Líder e Montador). */
+  compartilharWhatsApp?: boolean;
   /** Curtir/descurtir um aviso. Sem isso, os avisos não mostram o botão de curtir. */
   onCurtirAviso?: (aviso: AvisoEquipe, curtir: boolean) => Promise<void>;
   /** Só Líder e Montador: quem curtiu cada aviso (chave = id do aviso). */
@@ -55,6 +58,7 @@ interface CardCulto {
   titulo: string;
   solo: boolean;
   linhas: Linha[];
+  item: ItemEscalado; // o culto como veio da escala (usado no texto do WhatsApp)
   versao: number; // para escolher a versão mais recente quando duas escalas cobrem o mesmo culto
 }
 
@@ -109,6 +113,7 @@ export function EscalaPrincipal({
   acoesCabecalho,
   onCurtirAviso,
   curtidoresAvisos,
+  compartilharWhatsApp,
 }: Props) {
   const ordemLocal = useOrdemFuncoes(logado);
   const ordemFuncoes = ordemExterna !== undefined ? ordemExterna : ordemLocal;
@@ -187,6 +192,7 @@ export function EscalaPrincipal({
           titulo,
           solo: item.escalacao.solo,
           linhas,
+          item,
           versao,
         });
       }
@@ -275,6 +281,15 @@ export function EscalaPrincipal({
     const el = trilhoRef.current;
     if (!el || i < 0 || i > cards.length - 1) return;
     el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+  }
+
+  // Texto para o WhatsApp: a escala daquele dia (no mesmo formato do texto do mês) e, se houver, a playlist.
+  const instrumentosNoTexto = ordenarFuncoes(instrumentos, ordemFuncoes);
+  const playlistsPorChave = new Map(playlists.map((p) => [`${p.data.slice(0, 10)}|${p.culto}`, p.url]));
+  function textoDoCulto(c: CardCulto): string {
+    const base = gerarTextoWhatsAppDia(c.item, integrantes, instrumentosNoTexto);
+    const playlist = playlistsPorChave.get(`${c.dataKey}|${chaveDoCulto(c.titulo)}`);
+    return playlist ? `${base}\n\n🎧 Playlist: ${playlist}` : base;
   }
 
   const playlistPorCulto = new Map(playlists.map((p) => [`${p.data.slice(0, 10)}|${p.culto}`, p.url]));
@@ -370,12 +385,29 @@ export function EscalaPrincipal({
                 } ${passou ? "opacity-80" : ""}`}
               >
                 <header className="p-4 border-b border-[hsl(var(--border))]">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-lg font-semibold">{c.titulo}</h3>
-                    {ehHoje && <Badge className="bg-sky-500/10 text-sky-600">Hoje</Badge>}
-                    {ehProximo && <Badge className="bg-emerald-500/10 text-emerald-600">Próximo culto</Badge>}
-                    {passou && <Badge className="bg-slate-400/15 text-[hsl(var(--muted))]">Já passou</Badge>}
-                    {c.solo && <Badge className="bg-amber-400/10 text-amber-600">Solo</Badge>}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <h3 className="text-lg font-semibold">{c.titulo}</h3>
+                      {ehHoje && <Badge className="bg-sky-500/10 text-sky-600">Hoje</Badge>}
+                      {ehProximo && <Badge className="bg-emerald-500/10 text-emerald-600">Próximo culto</Badge>}
+                      {passou && <Badge className="bg-slate-400/15 text-[hsl(var(--muted))]">Já passou</Badge>}
+                      {c.solo && <Badge className="bg-amber-400/10 text-amber-600">Solo</Badge>}
+                    </div>
+                    {compartilharWhatsApp && (
+                      <a
+                        href={linkCompartilharWhatsApp(textoDoCulto(c))}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Enviar a escala de ${c.data.toLocaleDateString("pt-BR", {
+                          day: "2-digit",
+                          month: "2-digit",
+                        })} pelo WhatsApp`}
+                        title="Enviar esta escala pelo WhatsApp"
+                        className="no-print flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20"
+                      >
+                        <MessageCircle className="h-5 w-5" />
+                      </a>
+                    )}
                   </div>
                   <p className="text-sm text-[hsl(var(--muted))] mt-0.5 capitalize">
                     {c.data.toLocaleDateString("pt-BR", {

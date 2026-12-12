@@ -150,6 +150,7 @@ export function EscalaDaEquipe({ podeEditar, userId, ...resto }: Props) {
       avisos={avisosComCurtidas}
       edicaoExtras={edicaoExtras}
       onCurtirAviso={curtirAviso}
+      compartilharWhatsApp={podeEditar}
       curtidoresAvisos={podeEditar ? curtidores : undefined}
       acoesCabecalho={
         podeEditar ? (

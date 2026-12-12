@@ -24,6 +24,7 @@ import {
   ChevronDown,
   ChevronUp,
   GripVertical,
+  MessageCircle,
 } from "lucide-react";
 import { Button } from "./ui/Button";
 import { Card, CardContent } from "./ui/Card";
@@ -46,11 +47,18 @@ import {
   criarCultoExtra,
   gerarEscala,
   gerarOutraEscala,
+  ItemEscalado,
   RelatorioGeracao,
   unificarItens,
   validarEscala,
 } from "@/lib/scheduleGenerator";
-import { gerarTextoWhatsApp, MESES, nomeDiaSemana } from "@/lib/whatsapp";
+import {
+  gerarTextoWhatsApp,
+  gerarTextoWhatsAppDia,
+  linkCompartilharWhatsApp,
+  MESES,
+  nomeDiaSemana,
+} from "@/lib/whatsapp";
 import { KEYS, uid, usePersistedState } from "@/lib/storage";
 import { moverItem, ordenarFuncoes } from "@/lib/ordemFuncoes";
 import {
@@ -757,6 +765,16 @@ export function ScheduleView({
     });
   }
 
+  // Só depois de aprovada; continua valendo depois de publicada (para reenviar um dia específico).
+  const podeEnviarDia = statusAtual === "aprovada" || statusAtual === "publicada";
+
+  /** Abre o WhatsApp com a escala de UM dia só. */
+  function enviarDiaWhatsApp(item: ItemEscalado) {
+    if (!podeEnviarDia) return;
+    const texto = gerarTextoWhatsAppDia(item, integrantesEfetivos, instrumentosOrdenados);
+    window.open(linkCompartilharWhatsApp(texto), "_blank", "noopener,noreferrer");
+  }
+
   function exportarPDF() {
     window.print();
   }
@@ -1172,15 +1190,34 @@ export function ScheduleView({
                                   {item.escalacao.solo && " · Solo"}
                                 </p>
                               </div>
-                              {ehExtra && !bloqueado && (
+                              <div className="no-print flex shrink-0 items-center">
                                 <button
-                                  onClick={() => removerCultoExtra(item.id)}
-                                  className="p-1 rounded-lg hover:bg-red-500/10 text-red-500 shrink-0"
-                                  aria-label="Remover culto extra"
+                                  type="button"
+                                  onClick={() => enviarDiaWhatsApp(item)}
+                                  disabled={!podeEnviarDia}
+                                  aria-label={`Enviar a escala de ${data.toLocaleDateString("pt-BR", {
+                                    day: "2-digit",
+                                    month: "2-digit",
+                                  })} pelo WhatsApp`}
+                                  title={
+                                    podeEnviarDia
+                                      ? "Enviar só este dia pelo WhatsApp"
+                                      : "Disponível depois que a escala for aprovada"
+                                  }
+                                  className="p-1 rounded-lg text-emerald-600 hover:bg-emerald-500/10 disabled:pointer-events-none disabled:opacity-35"
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
+                                  <MessageCircle className="h-4 w-4" />
                                 </button>
-                              )}
+                                {ehExtra && !bloqueado && (
+                                  <button
+                                    onClick={() => removerCultoExtra(item.id)}
+                                    className="p-1 rounded-lg hover:bg-red-500/10 text-red-500"
+                                    aria-label="Remover culto extra"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           </th>
                         );
