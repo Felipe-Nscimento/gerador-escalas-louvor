@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { LogOut, Music } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { AberturaTematica } from "@/components/AberturaTematica";
 import { BotaoTema } from "@/components/BotaoTema";
 import { EscalaPrincipal } from "@/components/EscalaPrincipal";
 import { LembretesPush } from "@/components/LembretesPush";
@@ -221,6 +222,8 @@ export function EscalaIntegrante() {
           Sem conexão. Mostrando a última escala salva neste aparelho.
         </p>
       )}
+
+      <AberturaTematica />
 
       <EscalaPrincipal
         integrantes={dados.integrantes}

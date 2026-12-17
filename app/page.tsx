@@ -22,6 +22,7 @@ import {
   REGRAS_PADRAO,
 } from "@/lib/types";
 import { AniversariantesAviso } from "@/components/AniversariantesAviso";
+import { AberturaTematica } from "@/components/AberturaTematica";
 import { EscalaDaEquipe } from "@/components/EscalaDaEquipe";
 import { NavegacaoApp } from "@/components/NavegacaoApp";
 import { TelaLogin, TelaSemAcesso } from "@/components/AcessoRestrito";
@@ -348,6 +349,7 @@ export default function Home() {
 
       <main className="max-w-3xl mx-auto px-4 pt-2 pb-28">
         {ehLiderOuMontador && <AniversariantesAviso integrantes={integrantesEfetivos} />}
+        {aba === "principal" && <AberturaTematica />}
         {aba === "principal" && ehLiderOuMontador && <LinkAcessoIntegrantes />}
         {aba === "principal" && (
           <EscalaDaEquipe

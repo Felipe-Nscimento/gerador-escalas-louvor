@@ -61,3 +61,13 @@ body {
     display: none !important;
   }
 }
+
+/* Legenda da abertura temática (datas comemorativas): entra crescendo, com um leve "pulo" */
+@keyframes abertura-legenda {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.abertura-legenda { animation: abertura-legenda 1s 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .abertura-legenda { animation: none; }
+}

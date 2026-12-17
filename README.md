@@ -132,6 +132,26 @@ Configuração (uma vez):
    `curl -H "Authorization: Bearer SEU_CRON_SECRET" "https://SEU-SITE.vercel.app/api/lembretes?simular=1"`
    — mostra quem receberia e com qual texto.
 
+### Abertura temática das datas comemorativas
+
+Ao abrir a aba **Escala**, no mês de cada data, toca uma animação de cerca de 5 segundos (e some sozinha).
+Toca **uma vez por mês em cada aparelho**; tocar na tela ou em "Pular" encerra na hora. Quem usa
+"reduzir movimento" no celular vê só a mensagem.
+
+| Mês | Abertura |
+|---|---|
+| Janeiro | Ano Novo (fogos e confetes) |
+| Março ou abril | Páscoa (ovos e coelho; o app calcula em que mês cai a Páscoa de cada ano) |
+| Julho | Férias (sol, ondas e praia) |
+| Setembro | Independência do Brasil (bandeira e confetes) |
+| Outubro | Dia das Crianças (balões e estrelas) |
+| Novembro | Proclamação da República (raios verde e amarelo, "Ordem e Progresso") |
+| Dezembro | Natal (neve e luzinhas) |
+
+Código: `lib/datasComemorativas.ts` (qual tema em cada mês), `lib/animacoesTema.ts` (os desenhos) e
+`components/AberturaTematica.tsx` (a tela). Para ver de novo no mesmo mês, apague `louvor:aberturaTema`
+do armazenamento do navegador.
+
 ### Instalar como aplicativo no celular
 
 O app tem um manifesto e funciona offline, então dá pra instalar como um app
