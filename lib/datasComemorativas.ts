@@ -72,8 +72,3 @@ export function temaDoMes(data: Date): TemaId | null {
       return null;
   }
 }
-
-/** Identifica "esta abertura neste mês": serve para tocar só uma vez por mês em cada aparelho. */
-export function chaveDaAbertura(data: Date, tema: TemaId): string {
-  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}:${tema}`;
-}

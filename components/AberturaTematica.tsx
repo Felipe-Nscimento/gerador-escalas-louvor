@@ -2,18 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { desenhar } from "@/lib/animacoesTema";
-import { chaveDaAbertura, temaDoMes, textosDoTema, TemaId } from "@/lib/datasComemorativas";
+import { temaDoMes, textosDoTema, TemaId } from "@/lib/datasComemorativas";
 
-const CHAVE_ARMAZENAMENTO = "louvor:aberturaTema";
 const DURACAO_S = 5.2; // tempo da animação antes de sumir
 const DURACAO_REDUZIDA_S = 2.8; // sem movimento: só a mensagem, por menos tempo
 const SAIDA_MS = 900; // tempo do esmaecer no final
 
 /**
  * Abertura animada das datas comemorativas (Natal, Ano Novo, Páscoa, Férias, Independência,
- * Dia das Crianças e Proclamação da República). Aparece ao abrir a aba Escala, no mês da data,
- * e toca uma vez por mês em cada aparelho. Tocar na tela (ou em "Pular") encerra na hora.
- * `agora` existe só para testes.
+ * Dia das Crianças e Proclamação da República). Aparece TODA VEZ que a aba Escala é aberta, no mês
+ * da data. Tocar na tela (ou em "Pular") encerra na hora. `agora` existe só para testes.
  */
 export function AberturaTematica({ agora }: { agora?: Date }) {
   const [tema, setTema] = useState<TemaId | null>(null);
@@ -22,18 +20,11 @@ export function AberturaTematica({ agora }: { agora?: Date }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const timers = useRef<number[]>([]);
 
-  // decide, ao abrir, se toca hoje (e já marca como "tocou" neste mês)
+  // ao abrir a aba, toca a abertura do mês de hoje (se o mês tiver uma data comemorativa)
   useEffect(() => {
     const data = agora ?? new Date();
     const t = temaDoMes(data);
     if (!t) return;
-    const chave = chaveDaAbertura(data, t);
-    try {
-      if (window.localStorage.getItem(CHAVE_ARMAZENAMENTO) === chave) return;
-      window.localStorage.setItem(CHAVE_ARMAZENAMENTO, chave);
-    } catch {
-      /* sem armazenamento (modo privado): toca, mas pode repetir na próxima abertura */
-    }
     setAno(data.getFullYear());
     setTema(t);
   }, [agora]);

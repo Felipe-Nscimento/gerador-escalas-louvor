@@ -135,7 +135,7 @@ Configuração (uma vez):
 ### Abertura temática das datas comemorativas
 
 Ao abrir a aba **Escala**, no mês de cada data, toca uma animação de cerca de 5 segundos (e some sozinha).
-Toca **uma vez por mês em cada aparelho**; tocar na tela ou em "Pular" encerra na hora. Quem usa
+Toca **toda vez que a aba Escala é aberta**; tocar na tela ou em "Pular" encerra na hora. Quem usa
 "reduzir movimento" no celular vê só a mensagem.
 
 | Mês | Abertura |
@@ -149,8 +149,8 @@ Toca **uma vez por mês em cada aparelho**; tocar na tela ou em "Pular" encerra 
 | Dezembro | Natal (neve e luzinhas) |
 
 Código: `lib/datasComemorativas.ts` (qual tema em cada mês), `lib/animacoesTema.ts` (os desenhos) e
-`components/AberturaTematica.tsx` (a tela). Para ver de novo no mesmo mês, apague `louvor:aberturaTema`
-do armazenamento do navegador.
+`components/AberturaTematica.tsx` (a tela). Para voltar a tocar só uma vez por mês, é preciso
+reintroduzir o controle em `components/AberturaTematica.tsx`.
 
 ### Instalar como aplicativo no celular
 
